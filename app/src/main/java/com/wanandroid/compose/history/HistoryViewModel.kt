@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -26,8 +26,8 @@ class HistoryViewModel @Inject constructor(
         .flow
         .cachedIn(viewModelScope)
 
-    private val _historyEvent = MutableSharedFlow<HistoryEvent>()
-    val historyEvent = _historyEvent.asSharedFlow()
+    private val historyEventChannel = Channel<HistoryEvent>(Channel.BUFFERED)
+    val historyEvent = historyEventChannel.receiveAsFlow()
 
     private val _deleteIdState = MutableStateFlow(0)
     val deleteIdState = _deleteIdState.asStateFlow()
@@ -40,10 +40,10 @@ class HistoryViewModel @Inject constructor(
             historyRepository.deleteHistory(id).apply {
                 onSuccess {
                     _deleteIdState.value = id
-                    _historyEvent.emit(HistoryEvent.Success("删除成功"))
+                    historyEventChannel.send(HistoryEvent.Success("删除成功"))
                 }
                 onFailure {
-                    _historyEvent.emit(HistoryEvent.Error(it.message ?: "删除失败"))
+                    historyEventChannel.send(HistoryEvent.Error(it.message ?: "删除失败"))
                 }
             }
         }

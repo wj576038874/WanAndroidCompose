@@ -5,9 +5,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.cachedIn
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,8 +34,8 @@ class MessageViewModel @Inject constructor(
     private val _isLoadingCount = MutableStateFlow(false)
     val isLoadingCount = _isLoadingCount.asStateFlow()
 
-    private val _messageEvent = MutableSharedFlow<String>()
-    val messageEvent = _messageEvent.asSharedFlow()
+    private val messageEventChannel = Channel<String>(Channel.BUFFERED)
+    val messageEvent = messageEventChannel.receiveAsFlow()
 
     init {
         refreshUnreadCount()
@@ -49,7 +49,7 @@ class MessageViewModel @Inject constructor(
                     _unreadCount.update { count }
                 }
                 .onFailure {
-                    _messageEvent.emit(it.message ?: "Load unread count failed")
+                    messageEventChannel.send(it.message ?: "Load unread count failed")
                 }
             _isLoadingCount.update { false }
         }

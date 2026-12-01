@@ -2,6 +2,7 @@ package com.wanandroid.compose.bookmark.receiver
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -30,7 +31,7 @@ class BroadcastTaskTest {
         val events = mutableListOf<String>()
         launchBroadcastTask(scope, { events += "finished" }) {
             launch {
-                delay(100)
+                delay(100.milliseconds)
                 events += "child"
             }
         }
@@ -43,7 +44,7 @@ class BroadcastTaskTest {
     fun `cancellation during work releases broadcast once`() = runTest {
         val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
         var finished = 0
-        val job = launchBroadcastTask(scope, { finished++ }) { delay(1_000) }
+        val job = launchBroadcastTask(scope, { finished++ }) { delay(1_000.milliseconds) }
         testScheduler.runCurrent()
         job.cancel()
         testScheduler.advanceUntilIdle()

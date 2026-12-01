@@ -6,6 +6,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
@@ -13,6 +16,8 @@ import org.junit.Test
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
+// Assertions follow completed suspend calls or awaitAll().
+@Suppress("CoroutineNotCompletedInTest")
 class BrowserBookMarkSaverTest {
     @Test
     fun `saves current URL using matching title without any navigation`() = runTest {
@@ -34,7 +39,7 @@ class BrowserBookMarkSaverTest {
     @Test
     fun `rapid repeated clicks save a link only once`() = runTest {
         val repository = FakeRepository()
-        repository.saveDelay = 100
+        repository.saveDelay = 100.milliseconds
         val saver = BrowserBookMarkSaver(repository)
         val results = List(3) { async { saver.save("https://example.com") } }.awaitAll()
         assertEquals(1, repository.items.size)
@@ -67,7 +72,7 @@ class BrowserBookMarkSaverTest {
 
     @Test
     fun `slow request times out within broadcast deadline`() = runTest {
-        val repository = FakeRepository().apply { saveDelay = 60_000 }
+        val repository = FakeRepository().apply { saveDelay = 60.seconds }
         assertEquals(BrowserBookMarkResult.FAILED, BrowserBookMarkSaver(repository).save("https://example.com"))
         assertTrue(testScheduler.currentTime < 10_000)
         assertTrue(repository.items.isEmpty())
@@ -87,7 +92,7 @@ class BrowserBookMarkSaverTest {
         var loads = 0
         var loadFailure: Throwable? = null
         var saveFailure: Throwable? = null
-        var saveDelay = 0L
+        var saveDelay = Duration.ZERO
         override suspend fun getBookMarks(): Result<List<BookMarkItem>> {
             loads++
             loadFailure?.let { throw it }
@@ -99,7 +104,8 @@ class BrowserBookMarkSaverTest {
             items += BookMarkItem(items.size, name, link)
             return Result.success(Unit)
         }
-        override suspend fun updateBookMark(id: Int, name: String, link: String): Result<Unit> = error("unused")
-        override suspend fun deleteBookMark(id: Int): Result<Unit> = error("unused")
+        override suspend fun updateBookMark(id: Int, name: String, link: String): Result<Unit> =
+            error("Unexpected bookmark update: $id, $name, $link")
+        override suspend fun deleteBookMark(id: Int): Result<Unit> = error("Unexpected bookmark deletion: $id")
     }
 }

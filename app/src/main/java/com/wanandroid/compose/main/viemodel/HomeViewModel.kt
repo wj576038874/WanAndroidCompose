@@ -23,8 +23,10 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val networkHomeRepository: NetworkHomeRepository,
-    analytics: Analytics) :
-    ViewModel() , Analytics by analytics {
+    private val analytics: Analytics
+) : ViewModel(), Analytics {
+
+    override fun logEvent(event: String) = analytics.logEvent(event)
 
     private val _homeUiState = MutableStateFlow(HomeUiState())
     val homeUiState = _homeUiState.asStateFlow()

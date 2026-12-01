@@ -40,7 +40,6 @@ import androidx.compose.material.icons.outlined.FlashOff
 import androidx.compose.material.icons.outlined.FlashOn
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +61,8 @@ import androidx.exifinterface.media.ExifInterface
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.text.SimpleDateFormat
@@ -70,7 +71,7 @@ import java.util.Locale
 /**
  * Created by wenjie on 2026/01/28.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun CameraScreen(
     modifier: Modifier = Modifier,
@@ -144,8 +145,8 @@ fun CameraScreen(
 fun goAppDetailSetting(context: Context) {
     val intent = Intent()
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-    intent.setData(Uri.fromParts("package", context.packageName, null))
+    intent.action = Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+    intent.data = Uri.fromParts("package", context.packageName, null)
     context.startActivity(intent)
 }
 
@@ -400,8 +401,10 @@ private fun takePhotoBitmap(
     onPhotoTaken: (ByteArray) -> Unit,
     context: Context
 ) {
+    val mirror = cameraController.cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
+    val mainExecutor = ContextCompat.getMainExecutor(context)
     cameraController.takePicture(
-        ContextCompat.getMainExecutor(context.applicationContext),
+        Dispatchers.Default.asExecutor(),
         object : ImageCapture.OnImageCapturedCallback() {
 
             override fun onCaptureStarted() {
@@ -410,12 +413,10 @@ private fun takePhotoBitmap(
             }
 
             override fun onCaptureSuccess(image: ImageProxy) {
-                super.onCaptureSuccess(image)
-                Log.d("CameraScreen", "onCaptureSuccess: $image")
-                val rotationDegrees = image.imageInfo.rotationDegrees
-                val convertedBitmap =
-                    convertBitmap(rotationDegrees, image.toBitmap(), cameraController)
-                onPhotoTaken.invoke(convertedBitmap.toByteArray())
+                val photo = image.use {
+                    convertBitmap(it.imageInfo.rotationDegrees, it.toBitmap(), mirror).toByteArray()
+                }
+                mainExecutor.execute { onPhotoTaken(photo) }
             }
 
             override fun onError(exception: ImageCaptureException) {
@@ -550,10 +551,10 @@ private fun takePhotoPhotoAlbum(
 private fun convertBitmap(
     rotationDegrees: Int,
     bitmap: Bitmap,
-    cameraController: CameraController
+    mirror: Boolean
 ): Bitmap {
     val rotatedBitmap = rotatedBitmap(bitmap, rotationDegrees)
-    return if (cameraController.cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) {
+    return if (mirror) {
         horizontalMirror(rotatedBitmap)
     } else {
         rotatedBitmap

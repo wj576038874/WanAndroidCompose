@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,12 +64,12 @@ import com.wanandroid.compose.main.event.HomeEvent
 import com.wanandroid.compose.main.viemodel.HomeViewModel
 import com.wanandroid.compose.utils.ObserveAsEvents
 import com.wanandroid.compose.utils.launchCustomChromeTab
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 /**
  * Created by wenjie on 2026/01/22.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
@@ -345,7 +344,7 @@ fun Banner(
     val color = MaterialTheme.colorScheme.primary.toArgb()
     LaunchedEffect(true) {
         while (true) {
-            delay(3000)
+            delay(3.seconds)
             pagerState.animateScrollToPage(pagerState.currentPage + 1)
         }
     }

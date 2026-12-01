@@ -1,25 +1,21 @@
 package com.wanandroid.compose.camera
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.util.Log
 import android.view.Surface
 import android.widget.Toast
-import androidx.camera.core.AspectRatio
 import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.CameraSelector
-import androidx.camera.core.CameraSelector.LENS_FACING_FRONT
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
-import androidx.camera.core.impl.utils.futures.Futures.getUninterruptibly
+import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,13 +26,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cameraswitch
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,18 +44,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.common.util.concurrent.ListenableFuture
-import com.wanandroid.compose.WanAndroidApplication.Companion.context
-import kotlinx.coroutines.CancellableContinuation
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import java.util.concurrent.ExecutionException
-import kotlin.coroutines.resumeWithException
 
 /**
  * Created by wenjie on 2026/01/28.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CameraScreen2(
     modifier: Modifier = Modifier,
@@ -64,7 +55,7 @@ fun CameraScreen2(
 ) {
     val context = LocalContext.current
     // 设置拍照
-    val imageCapture =
+    val imageCapture = remember {
         ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             .setResolutionSelector(
                 ResolutionSelector.Builder()
@@ -74,6 +65,7 @@ fun CameraScreen2(
             // Set initial target rotation, we will have to call this again if rotation changes
             // during the lifecycle of this use case
             .setTargetRotation(Surface.ROTATION_0).setFlashMode(ImageCapture.FLASH_MODE_OFF).build()
+    }
     Scaffold(
         modifier = modifier.fillMaxSize(),
     ) { innerPadding ->
@@ -122,9 +114,7 @@ fun CameraScreen2(
                                     super.onCaptureSuccess(image)
                                     Log.d("CameraScreen", "onCaptureSuccess: $image")
                                     val rotationDegrees = image.imageInfo.rotationDegrees
-                                    val bitmap = image.toBitmap()
-                                    val matrix = Matrix()
-                                    matrix.postRotate(rotationDegrees.toFloat())
+                                    val bitmap = image.use { it.toBitmap() }
                                     val rotatedBitmap = rotatedBitmap(bitmap, rotationDegrees)
                                     onTakePhoto(rotatedBitmap.toByteArray())
                                 }
@@ -156,7 +146,7 @@ private fun CameraPreview2(
     modifier: Modifier = Modifier
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
+    var previewView by remember { mutableStateOf<PreviewView?>(null) }
     AndroidView(
         factory = { context ->
             PreviewView(context).apply {
@@ -172,18 +162,15 @@ private fun CameraPreview2(
                         layoutParams.width = (height * 0.75f).toInt()
                     }
                 }
-                scope.launch {
-                    initCamera(
-                        context,
-                        imageCapture,
-                        this@apply,
-                        lifecycleOwner
-                    )
-                }
+                previewView = this
             }
         },
         modifier = modifier
     )
+    LaunchedEffect(previewView, imageCapture, lifecycleOwner) {
+        val view = previewView ?: return@LaunchedEffect
+        initCamera(view.context, imageCapture, view, lifecycleOwner)
+    }
 }
 
 
@@ -193,18 +180,19 @@ private suspend fun initCamera(
     previewView: PreviewView,
     lifecycleOwner: LifecycleOwner
 ) {
-    val cameraProvider = ProcessCameraProvider.getInstance(context.applicationContext).await()
+    val cameraProvider = ProcessCameraProvider.awaitInstance(context.applicationContext)
 
-    //根据可用相机选择摄像镜头 默认后置镜头 没后置就用前置 前置也没有 就直接退出页面
-    when {
-        cameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) -> CameraSelector.LENS_FACING_BACK
-        cameraProvider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.LENS_FACING_FRONT
+    val cameraSelector = when {
+        cameraProvider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
+        cameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) -> CameraSelector.DEFAULT_BACK_CAMERA
         else -> {
             Toast.makeText(context, "当前设备不支持相机", Toast.LENGTH_SHORT).show()
+            return
         }
     }
     bindCameraUseCases(
         previewView,
+        cameraSelector,
         cameraProvider,
         imageCapture,
         lifecycleOwner
@@ -214,35 +202,19 @@ private suspend fun initCamera(
 
 private fun bindCameraUseCases(
     previewView: PreviewView,
+    cameraSelector: CameraSelector,
     cameraProvider: ProcessCameraProvider,
     imageCapture: ImageCapture,
     lifecycleOwner: LifecycleOwner
 ) {
 
-//        // Get screen metrics used to setup camera for full screen resolution
-//        val metrics = windowManager.getCurrentWindowMetrics().bounds
-//        Log.d(TAG, "Screen metrics: ${metrics.width()} x ${metrics.height()}")
-//
-//        val screenAspectRatio = aspectRatio(metrics.width(), metrics.height())
-    val screenAspectRatio = AspectRatio.RATIO_4_3
-//        Log.d(TAG, "Preview aspect ratio: $screenAspectRatio")
-
-    val rotation = previewView.display.rotation
-
-
-    val cameraSelector = CameraSelector.Builder().requireLensFacing(LENS_FACING_FRONT).build()
+    val rotation = previewView.display?.rotation ?: Surface.ROTATION_0
 
     // 设置预览
     val preview = Preview.Builder()
         .setResolutionSelector(
             ResolutionSelector.Builder()
-                .setAspectRatioStrategy(
-                    if (screenAspectRatio == AspectRatio.RATIO_16_9) {
-                        AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
-                    } else {
-                        AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
-                    }
-                )
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                 .build()
         )
         // Set initial target rotation
@@ -252,30 +224,12 @@ private fun bindCameraUseCases(
     val imageAnalyzer = ImageAnalysis.Builder()
         .setResolutionSelector(
             ResolutionSelector.Builder()
-                .setAspectRatioStrategy(
-                    if (screenAspectRatio == AspectRatio.RATIO_16_9) {
-                        AspectRatioStrategy.RATIO_16_9_FALLBACK_AUTO_STRATEGY
-                    } else {
-                        AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
-                    }
-                )
+                .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
                 .build()
         )
         // Set initial target rotation, we will have to call this again if rotation changes
         // during the lifecycle of this use case
         .setTargetRotation(rotation).build()
-    // The analyzer can then be assigned to the instance
-//            .also {
-//                if (DevModeUtils.getDevMode().isDebug) {
-//                    it.setAnalyzer(cameraExecutor, LuminosityAnalyzer { luma ->
-//                        // Values returned from our analyzer are passed to the attached listener
-//                        // We log image analysis results here - you should do something useful
-//                        // instead!
-//                        Log.d(TAG, "Average luminosity: $luma")
-//                    })
-//                }
-//            }
-
     //先解除绑定
     cameraProvider.unbindAll()
 
@@ -293,61 +247,6 @@ private fun bindCameraUseCases(
     } catch (_: Exception) {
 
     }
-}
-
-@SuppressLint("RestrictedApi")
-suspend fun <T> ListenableFuture<T>.await(): T {
-    return suspendCancellableCoroutine { continuation: CancellableContinuation<T> ->
-        addListener(
-            {
-                if (isCancelled) {
-                    continuation.cancel()
-                } else {
-                    try {
-                        continuation.resumeWith(
-                            Result.success(getUninterruptibly(this)!!)
-                        )
-                    } catch (e: ExecutionException) {
-                        // ExecutionException is the only kind of exception that can be thrown from a gotten
-                        // Future. Anything else showing up here indicates a very fundamental bug in a
-                        // Future implementation.
-                        continuation.resumeWithException(e)
-                    }
-                }
-            },
-            ContextCompat.getMainExecutor(context)
-        )
-        continuation.invokeOnCancellation {
-            cancel(false)
-        }
-    }
-}
-
-/**
- * 拍照
- * @param cameraController 相机控制器
- * @param onPhotoTaken 拍照回调
- * @param context 上下文
- */
-private fun takePhoto(
-    cameraController: LifecycleCameraController,
-    onPhotoTaken: (Bitmap) -> Unit,
-    context: Context
-) {
-
-}
-
-/**
- * 前置摄像头拍照 水平镜像翻转
- * @param bmp 原始 Bitmap
- * @return 水平镜像翻转后的 Bitmap
- */
-private fun horizontalMirror(bmp: Bitmap): Bitmap {
-    val w = bmp.width
-    val h = bmp.height
-    val matrix = Matrix()
-    matrix.postScale(-1f, 1f) // 水平镜像翻转
-    return Bitmap.createBitmap(bmp, 0, 0, w, h, matrix, true)
 }
 
 /**

@@ -13,8 +13,10 @@ import jakarta.inject.Inject
 @HiltViewModel
 class CoinViewModel @Inject constructor(
     coinRepository: CoinRepository,
-    analytics: Analytics
-) : ViewModel(), Analytics by analytics {
+    private val analytics: Analytics
+) : ViewModel(), Analytics {
+
+    override fun logEvent(event: String) = analytics.logEvent(event)
 
     val coinList = coinRepository.getCoinList()
         .flow

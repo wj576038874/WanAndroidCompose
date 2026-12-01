@@ -2,12 +2,7 @@ package com.wanandroid.compose.http
 
 import com.wanandroid.compose.WanAndroidApplication
 import okhttp3.OkHttpClient
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 
 /**
  * Created by wenjie on 2025/05/28.
@@ -29,25 +24,6 @@ class OkHttpHelper private constructor() {
 //            })
 //            builder.addInterceptor(LoggerInterceptor("request"))
 //        }
-        try {
-            val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
-                override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {
-                }
-
-                override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
-                }
-
-                override fun getAcceptedIssuers(): Array<X509Certificate> {
-                    return arrayOf()
-                }
-            })
-            val sslContext: SSLContext = SSLContext.getInstance("SSL")
-            sslContext.init(null, trustAllCerts, SecureRandom())
-            val sslSocketFactory = sslContext.socketFactory
-            builder.socketFactory(sslSocketFactory)
-        } catch (_: Exception) {
-            //
-        }
         mHttpClient = builder.build()
     }
 

@@ -1,4 +1,4 @@
-//package com.wanandroid.compose.collect
+package com.wanandroid.compose.collect
 //
 //import androidx.paging.Pager
 //import androidx.paging.PagingConfig

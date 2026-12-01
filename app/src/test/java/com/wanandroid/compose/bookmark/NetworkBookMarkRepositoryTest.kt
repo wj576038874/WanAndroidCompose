@@ -3,19 +3,22 @@ package com.wanandroid.compose.bookmark
 import com.wanandroid.compose.bean.BaseResponse
 import com.wanandroid.compose.bean.BookMarkItem
 import com.wanandroid.compose.bookmark.api.BookMarkApi
+import com.wanandroid.compose.bookmark.repository.BookMarkRepository
 import com.wanandroid.compose.bookmark.repository.impl.NetworkBookMarkRepository
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
 
+// Assertions follow completed suspend calls.
+@Suppress("CoroutineNotCompletedInTest")
 class NetworkBookMarkRepositoryTest {
     private val api = FakeBookMarkApi()
-    private val repository = NetworkBookMarkRepository(api)
+    private val repository: BookMarkRepository = NetworkBookMarkRepository(api)
 
     @Test
-    fun `list exposes data and rejects server errors or missing payload`() = runBlocking {
+    fun `list exposes data and rejects server errors or missing payload`() = runTest {
         assertEquals(listOf(BookMarkItem(3, "Example", "https://example.com")), repository.getBookMarks().getOrThrow())
         api.listResponse = BaseResponse(code = -1001, message = "Please sign in")
         assertEquals("Please sign in", repository.getBookMarks().exceptionOrNull()?.message)
@@ -24,7 +27,7 @@ class NetworkBookMarkRepositoryTest {
     }
 
     @Test
-    fun `mutations handle successful null payload and reject API errors`() = runBlocking {
+    fun `mutations handle successful null payload and reject API errors`() = runTest {
         assertTrue(repository.addBookMark("Name", "https://example.com").isSuccess)
         assertEquals(listOf("Name", "https://example.com"), api.arguments)
         assertTrue(repository.updateBookMark(3, "Updated", "https://example.com/new").isSuccess)
@@ -38,7 +41,7 @@ class NetworkBookMarkRepositoryTest {
     }
 
     @Test
-    fun `network errors become failures without swallowing cancellation`() = runBlocking {
+    fun `network errors become failures without swallowing cancellation`() = runTest {
         api.failure = IOException("offline")
         assertTrue(repository.getBookMarks().exceptionOrNull() is IOException)
         api.failure = CancellationException("cancelled")

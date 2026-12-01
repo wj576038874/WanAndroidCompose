@@ -9,10 +9,10 @@ import com.wanandroid.compose.collect.event.CollectEvent
 import com.wanandroid.compose.main.repository.QuestionAnswerRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -34,8 +34,8 @@ class QuestionAnswerViewModel @Inject constructor(private val questionAnswerRepo
         initialValue = UserManager.instance.userInfo.value?.collectIds ?: emptySet()
     )
 
-    private val _collectEvent = MutableSharedFlow<CollectEvent>()
-    val collectEvent = _collectEvent.asSharedFlow()
+    private val _collectEvent = Channel<CollectEvent>(Channel.BUFFERED)
+    val collectEvent = _collectEvent.receiveAsFlow()
 
     fun collectArticle(id: Int) {
         viewModelScope.launch {
@@ -45,11 +45,11 @@ class QuestionAnswerViewModel @Inject constructor(private val questionAnswerRepo
                 }
                 onFailure {
                     if (it is ReLoginException) {
-                        _collectEvent.emit(
+                        _collectEvent.send(
                             CollectEvent(it.message ?: "Collect failed",id),
                         )
                     }else{
-                        _collectEvent.emit(
+                        _collectEvent.send(
                             CollectEvent(it.message ?: "Collect failed")
                         )
                     }
@@ -65,7 +65,7 @@ class QuestionAnswerViewModel @Inject constructor(private val questionAnswerRepo
                     UserManager.instance.removeCollectId(id)
                 }
                 onFailure {
-                    _collectEvent.emit(
+                    _collectEvent.send(
                         CollectEvent(it.message ?: "Un collect failed")
                     )
                 }

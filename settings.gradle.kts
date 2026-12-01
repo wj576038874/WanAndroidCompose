@@ -11,6 +11,8 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+// Gradle marks the centralized repository DSL as incubating.
+@Suppress("UnstableApiUsage")
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {

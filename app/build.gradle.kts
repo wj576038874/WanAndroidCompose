@@ -9,10 +9,10 @@ plugins {
 android {
     namespace = "com.wanandroid.compose"
     compileSdk {
-        version = release(37)
-
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
-    compileSdkMinor = 0
 
     defaultConfig {
         applicationId = "com.wanandroid.compose"
@@ -29,8 +29,12 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    lint {
-        disable += "Instantiatable"
+    bundle {
+        language {
+            // In-app language switching needs every translation in the installed bundle.
+            @Suppress("UnstableApiUsage")
+            enableSplit = false
+        }
     }
 
     signingConfigs {

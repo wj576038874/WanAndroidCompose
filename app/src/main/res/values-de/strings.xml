@@ -44,7 +44,6 @@
     <string name="string_share_delete">Löschen</string>
     <string name="string_share_delete_success">Erfolgreich gelöscht</string>
     <string name="string_delete">Löschen</string>
-    <string name="string_history_empty">Noch kein Leseverlauf</string>
     <string name="string_bookmark_add">Lesezeichen hinzufügen</string>
     <string name="string_bookmark_edit">Lesezeichen bearbeiten</string>
     <string name="string_bookmark_name">Name</string>

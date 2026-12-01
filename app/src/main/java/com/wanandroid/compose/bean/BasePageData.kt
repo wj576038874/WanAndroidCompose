@@ -5,12 +5,13 @@ import com.google.gson.annotations.SerializedName
 /**
  * Created by wenjie on 2026/01/23.
  */
+// Gson populates pagination metadata from the wire response.
 class BasePageData<T>(
-    @SerializedName("curPage") val curPage: Int,
+    @Suppress("unused") @SerializedName("curPage") val curPage: Int,
     @SerializedName("datas") val datas: List<T>?,
-    @SerializedName("offset") val offset: Int,
+    @Suppress("unused") @SerializedName("offset") val offset: Int,
     @SerializedName("over") val over: Boolean,
-    @SerializedName("pageCount") val pageCount: Int,
+    @Suppress("unused") @SerializedName("pageCount") val pageCount: Int,
     @SerializedName("size") val size: Int,
-    @SerializedName("total") val total: Int
+    @Suppress("unused") @SerializedName("total") val total: Int
 )

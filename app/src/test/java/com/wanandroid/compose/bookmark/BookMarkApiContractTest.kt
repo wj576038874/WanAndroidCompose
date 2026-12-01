@@ -2,7 +2,7 @@ package com.wanandroid.compose.bookmark
 
 import com.wanandroid.compose.bean.BookMarkItem
 import com.wanandroid.compose.bookmark.api.BookMarkApi
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -14,9 +14,11 @@ import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
+// Assertions follow completed suspend calls.
+@Suppress("CoroutineNotCompletedInTest")
 class BookMarkApiContractTest {
     @Test
-    fun `list deserializes server fields and mutations send correct forms`() = runBlocking {
+    fun `list deserializes server fields and mutations send correct forms`() = runTest {
         val requests = mutableListOf<Request>()
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             val request = chain.request()

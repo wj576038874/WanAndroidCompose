@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,7 +21,6 @@ import androidx.compose.ui.window.DialogProperties
  * Created by wenjie on 2026/01/27.
  */
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoadingDialog(
     modifier: Modifier = Modifier,

@@ -21,7 +21,6 @@ class HistoryPagingSource(
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, ArticleItem> {
         return try {
             val page = params.key ?: 0
-            val pageSize = params.loadSize
 
             val response = historyApi.getHistoryList(page)
             val pageData = response.data ?: return LoadResult.Error(Exception("data is null"))

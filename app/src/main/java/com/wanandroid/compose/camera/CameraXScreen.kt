@@ -4,19 +4,16 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageFormat
-import android.graphics.Matrix
 import android.graphics.RectF
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.util.Log
-import android.view.MotionEvent
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
-import androidx.camera.core.resolutionselector.AspectRatioStrategy
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -24,40 +21,33 @@ import androidx.camera.view.PreviewView
 import androidx.camera.view.TransformExperimental
 import androidx.camera.view.transform.CoordinateTransform
 import androidx.camera.view.transform.ImageProxyTransformFactory
-import androidx.camera.view.transform.OutputTransform
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import java.util.concurrent.Executor
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
+// Standalone camera capture example, available without adding a navigation destination.
+@Suppress("unused")
 @Composable
 fun CameraScreen3(
     modifier: Modifier = Modifier,
@@ -81,12 +71,6 @@ fun CameraScreen3(
 
     var imageCapture by remember {
         mutableStateOf<ImageCapture?>(null)
-    }
-
-    DisposableEffect(Unit) {
-        onDispose {
-//            cameraExecutor.shutdown()
-        }
     }
 
     Box(
@@ -214,14 +198,14 @@ private fun startCamera(
             cameraProvider.bindToLifecycle(
                 lifecycleOwner,
                 cameraSelector,
-//                preview,
+                preview,
                 imageCapture
             )
 
             Log.d(
                 "CameraScreen",
                 "ImageCapture attached resolution = " +
-                        imageCapture.attachedSurfaceResolution)
+                        imageCapture.resolutionInfo?.resolution)
 
             onImageCaptureReady(
                 imageCapture
@@ -237,101 +221,6 @@ private fun startCamera(
         }
 
     }, ContextCompat.getMainExecutor(context))
-}
-
-@Composable
-private fun IdCardOverlay(
-    modifier: Modifier = Modifier
-) {
-    Canvas(
-        modifier = modifier
-    ) {
-
-        val cardWidth = size.width * 0.86f
-        val cardHeight = cardWidth / 1.586f
-
-        val left = (size.width - cardWidth) / 2f
-        val top = (size.height - cardHeight) / 2f
-
-        val right = left + cardWidth
-        val bottom = top + cardHeight
-
-        val overlayColor = Color.Black.copy(
-            alpha = 0.55f
-        )
-
-        // 上方蒙层
-        drawRect(
-            color = overlayColor,
-            topLeft = Offset(
-                x = 0f,
-                y = 0f
-            ),
-            size = androidx.compose.ui.geometry.Size(
-                width = size.width,
-                height = top
-            )
-        )
-
-        // 左侧蒙层
-        drawRect(
-            color = overlayColor,
-            topLeft = Offset(
-                x = 0f,
-                y = top
-            ),
-            size = androidx.compose.ui.geometry.Size(
-                width = left,
-                height = cardHeight
-            )
-        )
-
-        // 右侧蒙层
-        drawRect(
-            color = overlayColor,
-            topLeft = Offset(
-                x = right,
-                y = top
-            ),
-            size = androidx.compose.ui.geometry.Size(
-                width = size.width - right,
-                height = cardHeight
-            )
-        )
-
-        // 下方蒙层
-        drawRect(
-            color = overlayColor,
-            topLeft = Offset(
-                x = 0f,
-                y = bottom
-            ),
-            size = androidx.compose.ui.geometry.Size(
-                width = size.width,
-                height = size.height - bottom
-            )
-        )
-
-        // 身份证白色边框
-        drawRoundRect(
-            color = Color.White,
-            topLeft = Offset(
-                x = left,
-                y = top
-            ),
-            size = androidx.compose.ui.geometry.Size(
-                width = cardWidth,
-                height = cardHeight
-            ),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(
-                x = 16.dp.toPx(),
-                y = 16.dp.toPx()
-            ),
-            style = Stroke(
-                width = 3.dp.toPx()
-            )
-        )
-    }
 }
 
 private fun takePictureAndCrop(

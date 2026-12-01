@@ -10,6 +10,8 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 
+// Assertions follow completed suspend calls.
+@Suppress("CoroutineNotCompletedInTest")
 class SearchPagingSourceTest {
     private val params = PagingSource.LoadParams.Refresh<Int>(null, 20, false)
 

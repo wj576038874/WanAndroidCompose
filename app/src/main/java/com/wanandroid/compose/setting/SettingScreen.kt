@@ -27,7 +27,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,15 +68,11 @@ fun SettingScreen(
     val loginViewModel = hiltViewModel<LoginViewModel>()
     val scope = rememberCoroutineScope()
     var openBottomSheetTheme by rememberSaveable { mutableStateOf(false) }
-    var skipPartiallyExpandedTheme by rememberSaveable { mutableStateOf(false) }
-    val bottomSheetStateTheme =
-        rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpandedTheme)
+    val bottomSheetStateTheme = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val themeMode by themeViewModel.themeMode.collectAsStateWithLifecycle()
 
     var openBottomSheetLanguage by rememberSaveable { mutableStateOf(false) }
-    var skipPartiallyExpandedLanguage by rememberSaveable { mutableStateOf(false) }
-    val bottomSheetStateLanguage =
-        rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpandedLanguage)
+    val bottomSheetStateLanguage = rememberBottomSheetState(initialValue = SheetValue.Hidden)
     val language by themeViewModel.language.collectAsStateWithLifecycle()
     val isLogin by UserManager.instance.isLogin.collectAsStateWithLifecycle()
     var logoutDialog by remember { mutableStateOf(false) }

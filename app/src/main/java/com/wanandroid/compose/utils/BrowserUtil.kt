@@ -2,7 +2,6 @@ package com.wanandroid.compose.utils
 
 import android.app.PendingIntent
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,7 +12,6 @@ import androidx.core.text.HtmlCompat
 import com.wanandroid.compose.bookmark.receiver.BrowserBookMarkReceiver
 import java.util.UUID
 import com.wanandroid.compose.R
-import com.wanandroid.compose.MainActivity
 
 /**
  * Created by wenjie on 2026/01/27.

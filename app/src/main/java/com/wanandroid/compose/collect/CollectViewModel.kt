@@ -8,10 +8,10 @@ import com.wanandroid.compose.UserManager
 import com.wanandroid.compose.collect.event.CollectEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -26,8 +26,8 @@ class CollectViewModel @Inject constructor(
         .flow
         .cachedIn(viewModelScope)
 
-    private val _collectEvent = MutableSharedFlow<CollectEvent>()
-    val collectEvent = _collectEvent.asSharedFlow()
+    private val collectEventChannel = Channel<CollectEvent>(Channel.BUFFERED)
+    val collectEvent = collectEventChannel.receiveAsFlow()
 
     private val _unCollectIdState = MutableStateFlow(0)
     val unCollectIdState = _unCollectIdState.asStateFlow()
@@ -40,7 +40,7 @@ class CollectViewModel @Inject constructor(
                     _unCollectIdState.value = id
                 }
                 onFailure {
-                    _collectEvent.emit(
+                    collectEventChannel.send(
                         CollectEvent(it.message ?: "Un collect failed")
                     )
                 }
@@ -53,7 +53,6 @@ class CollectViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
         Log.e("CollectViewModel", "onCleared")
     }
 }

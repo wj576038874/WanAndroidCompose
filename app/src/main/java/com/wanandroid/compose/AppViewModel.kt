@@ -2,6 +2,7 @@ package com.wanandroid.compose
 
 import android.content.Context.MODE_PRIVATE
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
@@ -22,7 +23,7 @@ class AppViewModel : ViewModel() {
         WanAndroidApplication.context.getSharedPreferences("MY_THEME", MODE_PRIVATE)
     }
 
-    val defaultLanguage = Locale.getDefault().language
+    private val defaultLanguage: String = Locale.getDefault().language
 
     init {
         Log.e("asd", defaultLanguage)
@@ -84,6 +85,7 @@ class AppViewModel : ViewModel() {
      */
     fun setLanguage(language: String) {
         _language.value = language
+        _appLocale.value = resolveAppLocale(language)
         if (language == "system") {
             // 如果选择了系统语言，则使用系统默认语言 设置空集合即可
             // 设置之后AppCompatDelegate.getApplicationLocales() 会返回空列表
@@ -104,56 +106,15 @@ class AppViewModel : ViewModel() {
         }
     }
 
-
-    /**
-     * 监听语言变化，更新应用语言
-     * 这种方式 dialog和bottomsheet 会使用系统默认语言 因为它们是独立的窗口
-     * 拿到的不是不是新的context（LocalContext） 所以dialog和bottomsheet 会使用系统默认语言
-     *
-     *     val language2 by appViewModel.language2.collectAsStateWithLifecycle()
-     *     val configuration = LocalConfiguration.current
-     *     if (language2 == "system"){
-     *         val newLocale = Locale.forLanguageTag(appViewModel.defaultLanguage)
-     *         Locale.setDefault(newLocale)
-     *         configuration.setLocale(newLocale)
-     *     }else{
-     *         val newLocale = Locale.forLanguageTag(language2)
-     *         Locale.setDefault(newLocale)
-     *         configuration.setLocale(newLocale)
-     *     }
-     *     val context = LocalContext.current
-     *     val newContext = context.createConfigurationContext(configuration)
-     *
-     *     CompositionLocalProvider(
-     *             LocalContext provides newContext,
-     *         )
-     */
-    private val _language2 = MutableStateFlow(
-        sp.getString("LANGUAGE", defaultLanguage) ?: defaultLanguage
-    )
-    val language2: StateFlow<String> = _language2.asStateFlow()
-
-    fun setLanguage2(language: String) {
-        _language2.value = language
-        sp.edit {
-            putString("LANGUAGE", language)
-        }
-    }
-
-
-    private val _appLocale = MutableStateFlow(AppLocale(Locale.getDefault().language))
+    private val _appLocale = MutableStateFlow(resolveAppLocale(currentLanguage))
     val appLocale: StateFlow<AppLocale> = _appLocale.asStateFlow()
 
-    fun updateAppLocale(languageTag: String) {
-        if (languageTag == "system") {
-            AppCompatDelegate.setApplicationLocales(
-                LocaleListCompat.getEmptyLocaleList()
-            )
-            _appLocale.value = AppLocale(Locale.getDefault().language)
-            return
+    private fun resolveAppLocale(language: String): AppLocale {
+        val tag = if (language == "system") {
+            Resources.getSystem().configuration.locales[0].toLanguageTag()
+        } else {
+            language
         }
-        _appLocale.value = AppLocale(languageTag)
+        return AppLocale(tag)
     }
-
-
 }

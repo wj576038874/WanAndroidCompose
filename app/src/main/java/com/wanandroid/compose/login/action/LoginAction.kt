@@ -5,7 +5,6 @@ package com.wanandroid.compose.login.action
  */
 sealed class LoginAction {
     data class InputUserName(val userName: String) : LoginAction()
-    data class InputPassword(val password: String) : LoginAction()
     data class UpdateIsPasswordVisible(val isPasswordVisible: Boolean) : LoginAction()
     object Login : LoginAction()
 }

@@ -8,8 +8,7 @@ import com.wanandroid.compose.bean.ArticleItem
 import com.wanandroid.compose.bean.HotSearchKeyword
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -31,7 +30,8 @@ class SearchViewModelTest {
     @Test
     fun `submitted keyword is trimmed and fills input`() = runTest(dispatcher) {
         val viewModel = SearchViewModel(repository)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.searchResults.collect {} }
+        viewModel.searchResults.launchIn(backgroundScope)
+        testScheduler.runCurrent()
         viewModel.search("  compose  ")
         advanceUntilIdle()
         assertEquals("compose", viewModel.uiState.value.query)
@@ -41,7 +41,8 @@ class SearchViewModelTest {
     @Test
     fun `same keyword can be searched again`() = runTest(dispatcher) {
         val viewModel = SearchViewModel(repository)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.searchResults.collect {} }
+        viewModel.searchResults.launchIn(backgroundScope)
+        testScheduler.runCurrent()
         viewModel.search("compose")
         advanceUntilIdle()
         viewModel.search("compose")
@@ -52,7 +53,8 @@ class SearchViewModelTest {
     @Test
     fun `blank keyword does not request articles`() = runTest(dispatcher) {
         val viewModel = SearchViewModel(repository)
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.searchResults.collect {} }
+        viewModel.searchResults.launchIn(backgroundScope)
+        testScheduler.runCurrent()
         viewModel.search("   ")
         advanceUntilIdle()
         assertEquals(emptyList<String>(), repository.keywords)

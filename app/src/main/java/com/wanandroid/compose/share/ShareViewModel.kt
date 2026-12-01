@@ -7,9 +7,9 @@ import com.wanandroid.compose.share.event.ShareEvent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import jakarta.inject.Inject
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -26,8 +26,8 @@ class ShareViewModel @Inject constructor(
         .flow
         .cachedIn(viewModelScope)
 
-    private val _shareEvent = MutableSharedFlow<ShareEvent>()
-    val shareEvent = _shareEvent.asSharedFlow()
+    private val shareEventChannel = Channel<ShareEvent>(Channel.BUFFERED)
+    val shareEvent = shareEventChannel.receiveAsFlow()
 
     private val _isSubmitting = MutableStateFlow(false)
     val isSubmitting = _isSubmitting.asStateFlow()
@@ -42,10 +42,10 @@ class ShareViewModel @Inject constructor(
             _isSubmitting.update { true }
             shareRepository.addShareArticle(title, link)
                 .onSuccess {
-                    _shareEvent.emit(ShareEvent.AddSuccess)
+                    shareEventChannel.send(ShareEvent.AddSuccess)
                 }
                 .onFailure {
-                    _shareEvent.emit(
+                    shareEventChannel.send(
                         ShareEvent.Message(it.message ?: "Share article failed")
                     )
                 }
@@ -63,10 +63,10 @@ class ShareViewModel @Inject constructor(
             shareRepository.deleteShareArticle(id)
                 .onSuccess {
                     _deletedId.value = id
-                    _shareEvent.emit(ShareEvent.DeleteSuccess)
+                    shareEventChannel.send(ShareEvent.DeleteSuccess)
                 }
                 .onFailure {
-                    _shareEvent.emit(
+                    shareEventChannel.send(
                         ShareEvent.Message(it.message ?: "Delete article failed")
                     )
                 }
