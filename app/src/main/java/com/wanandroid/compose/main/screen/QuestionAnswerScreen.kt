@@ -4,11 +4,8 @@ import android.text.Html
 import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -17,6 +14,7 @@ import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,8 +46,7 @@ import com.wanandroid.compose.utils.launchCustomChromeTab
 @Composable
 fun QuestionAnswerScreen(
     modifier: Modifier = Modifier,
-    innerPadding: PaddingValues,
-    reLogin:( ()-> Unit  )-> Unit
+    reLogin: (() -> Unit) -> Unit
 ) {
     val viewModel = hiltViewModel<QuestionAnswerViewModel>()
     val lazyPagingItems = viewModel.questionAnswerList.collectAsLazyPagingItems()
@@ -72,29 +69,35 @@ fun QuestionAnswerScreen(
         }
     )
 
-    LazyColumnPaging(
+    Scaffold(
         modifier = modifier.fillMaxSize(),
-        lazyPagingItems = lazyPagingItems,
-    ) {
-        item {
-            Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
-        }
-        items(
-            count = lazyPagingItems.itemCount,
-            key = lazyPagingItems.itemKey {
-                it.id
-            }) { index ->
-            lazyPagingItems[index]?.let { item ->
-                // 实时计算当前收藏状态（合并服务器原始 + 本地操作）
-                val isCollected = collectedIds.contains(item.id)
-                QuestionAnswerItem(
-                    item = item, isCollected = isCollected, onCollectClick = {
-                        if (it) {
-                            viewModel.collectArticle(item.id)
-                        } else {
-                            viewModel.unCollectArticle(item.id)
-                        }
-                    })
+    ) { innerPadding ->
+        LazyColumnPaging(
+            modifier = Modifier
+                .fillMaxSize(),
+            contentPadding = innerPadding,
+            lazyPagingItems = lazyPagingItems,
+        ) {
+            //        item {
+            //            Spacer(modifier = Modifier.height(innerPadding.calculateTopPadding()))
+            //        }
+            items(
+                count = lazyPagingItems.itemCount,
+                key = lazyPagingItems.itemKey {
+                    it.id
+                }) { index ->
+                lazyPagingItems[index]?.let { item ->
+                    // 实时计算当前收藏状态（合并服务器原始 + 本地操作）
+                    val isCollected = collectedIds.contains(item.id)
+                    QuestionAnswerItem(
+                        item = item, isCollected = isCollected, onCollectClick = {
+                            if (it) {
+                                viewModel.collectArticle(item.id)
+                            } else {
+                                viewModel.unCollectArticle(item.id)
+                            }
+                        })
+                }
             }
         }
     }

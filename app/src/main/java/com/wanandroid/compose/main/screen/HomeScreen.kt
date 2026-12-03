@@ -73,12 +73,10 @@ import kotlinx.coroutines.delay
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    innerPadding: PaddingValues,
     onArticleItemClick: (ArticleItem) -> Unit,
     onSearchClick: () -> Unit,
     onCameraClick: () -> Unit
 ) {
-    Log.e("asd", "HomeScreen$innerPadding")
     val viewModel = hiltViewModel<HomeViewModel>()
     val homeUiState by viewModel.homeUiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -143,7 +141,7 @@ fun HomeScreen(
         PullToRefreshBox(
             modifier = modifier
                 .fillMaxSize()
-                .padding(top = it.calculateTopPadding()),
+                .padding(it),
             isRefreshing = homeUiState.isLoading,
             onRefresh = {
                 viewModel.getHomeData(pageNum = 0)

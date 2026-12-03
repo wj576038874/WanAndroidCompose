@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -65,39 +66,42 @@ private val ITEMS = listOf(
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
-    innerPadding: PaddingValues,
     onAction: (ProfileAction) -> Unit
 ) {
     val userInfo by UserManager.instance.userInfo.collectAsStateWithLifecycle()
 
-    LazyColumn(
+    Scaffold(
         modifier = modifier.fillMaxSize()
-    ) {
-        item {
-            Header(
-                innerPadding = innerPadding,
-                toLogin = { onAction(ProfileAction.Login) },
-                userInfo = userInfo,
-                toMessage = { onAction(ProfileAction.Message) }
-            )
-        }
-        items(ITEMS) {
-            ProfileItem(
-                modifier = modifier,
-                item = it,
-                onClick = {
-                    when (it.first) {
-                        0 -> onAction(ProfileAction.Coin)
-                        1 -> onAction(ProfileAction.Share)
-                        2 -> onAction(ProfileAction.Collect)
-                        3 -> onAction(ProfileAction.Bookmark)
-                        4 -> onAction(ProfileAction.History)
-                        5 -> onAction(ProfileAction.Code)
-                        6 -> onAction(ProfileAction.About)
-                        7 -> onAction(ProfileAction.Setting)
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item {
+                Header(
+                    innerPadding = innerPadding,
+                    toLogin = { onAction(ProfileAction.Login) },
+                    userInfo = userInfo,
+                    toMessage = { onAction(ProfileAction.Message) }
+                )
+            }
+            items(ITEMS) {
+                ProfileItem(
+                    modifier = modifier,
+                    item = it,
+                    onClick = {
+                        when (it.first) {
+                            0 -> onAction(ProfileAction.Coin)
+                            1 -> onAction(ProfileAction.Share)
+                            2 -> onAction(ProfileAction.Collect)
+                            3 -> onAction(ProfileAction.Bookmark)
+                            4 -> onAction(ProfileAction.History)
+                            5 -> onAction(ProfileAction.Code)
+                            6 -> onAction(ProfileAction.About)
+                            7 -> onAction(ProfileAction.Setting)
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     }
 }

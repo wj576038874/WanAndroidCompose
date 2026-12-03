@@ -1,9 +1,13 @@
 package com.wanandroid.compose.main
 
 import android.app.Activity
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -32,15 +36,17 @@ fun MainScreen(
     onSearchClick: () -> Unit,
     onCameraClick: () -> Unit,
     onAction: (ProfileAction) -> Unit,
-    reLogin: (()-> Unit  ) -> Unit
+    reLogin: (() -> Unit) -> Unit
 ) {
     val nestedBackStack = rememberNavBackStack(RouteNavKey.Main.Home)
     val selected = nestedBackStack.last()
     val context = LocalContext.current
     Scaffold(
-        modifier = modifier.fillMaxSize(), bottomBar = {
+        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
+            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+        ), modifier = modifier.fillMaxSize(), bottomBar = {
             BottomNavBar(
-                modifier = modifier, selected = selected, onClick = {
+                modifier = Modifier, selected = selected, onClick = {
                     if (!nestedBackStack.contains(it)) {
                         nestedBackStack.add(it)
                     } else {
@@ -50,45 +56,35 @@ fun MainScreen(
                 })
         }) { innerPadding ->
         NavDisplay(
-            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
-            backStack = nestedBackStack,
-            onBack = {
+            modifier = Modifier
+                .padding(innerPadding)
+                //消费底部间距 告知HomeScreen QuestionAnswerScreen NavigationScreen ProfileScreen 这些子页面，底部间距已经处理了
+                .consumeWindowInsets(innerPadding), backStack = nestedBackStack, onBack = {
                 if (selected == RouteNavKey.Main.Home) {
                     (context as Activity).finish()
                 } else {
                     nestedBackStack.remove(selected)
                     nestedBackStack.add(RouteNavKey.Main.Home)
                 }
-            },
-            entryDecorators = listOf(
+            }, entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator()
-            ),
-            entryProvider = entryProvider {
+            ), entryProvider = entryProvider {
                 entry<RouteNavKey.Main.Home> {
                     HomeScreen(
-                        innerPadding = innerPadding,
                         onArticleItemClick = onArticleItemClick,
                         onSearchClick = onSearchClick,
                         onCameraClick = onCameraClick
                     )
                 }
                 entry<RouteNavKey.Main.QuestionAnswer> {
-                    QuestionAnswerScreen(
-                        innerPadding = innerPadding,
-                        reLogin = reLogin
-                    )
+                    QuestionAnswerScreen(reLogin = reLogin)
                 }
                 entry<RouteNavKey.Main.Navigation> {
-                    NavigationScreen(
-                        innerPadding = innerPadding,
-                    )
+                    NavigationScreen()
                 }
                 entry<RouteNavKey.Main.Profile> {
-                    ProfileScreen(
-                        innerPadding = innerPadding,
-                        onAction = onAction
-                    )
+                    ProfileScreen(onAction = onAction)
                 }
             })
     }

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -47,10 +47,7 @@ import com.wanandroid.compose.utils.launchCustomChromeTab
  * Created by wenjie on 2026/01/22.
  */
 @Composable
-fun NavigationScreen(
-    modifier: Modifier = Modifier,
-    innerPadding: PaddingValues
-) {
+fun NavigationScreen(modifier: Modifier = Modifier) {
     val viewModel = hiltViewModel<NavigationViewModel>()
     val context = LocalContext.current
     val toolbarColor = MaterialTheme.colorScheme.primary.toArgb()
@@ -84,95 +81,99 @@ fun NavigationScreen(
         }
     )
 
-    Column(
+    Scaffold(
         modifier = modifier.fillMaxSize(),
-    ) {
-        Spacer(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(innerPadding.calculateTopPadding())
-                .background(
-                    color = (if (itemList.isEmpty()) {
-                        Color.Transparent
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    })
-                )
-        )
-        PullToRefreshBox(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            onRefresh = {
-                viewModel.getNavigationList()
-            },
-            isRefreshing = navigationUiState.isLoading
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier.fillMaxSize(),
         ) {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxSize()
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(innerPadding.calculateTopPadding())
+                    .background(
+                        color = (if (itemList.isEmpty()) {
+                            Color.Transparent
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        })
+                    )
+            )
+            PullToRefreshBox(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                onRefresh = {
+                    viewModel.getNavigationList()
+                },
+                isRefreshing = navigationUiState.isLoading
             ) {
-                val density = LocalDensity.current
-                val textMeasurer = rememberTextMeasurer()
-                val chipLabelStyle = MaterialTheme.typography.labelLarge
-                val sectionHorizontalPadding = 16.dp
-                val chipHorizontalSpace = 8.dp
-                val availableWidthPx = with(density) {
-                    (maxWidth - sectionHorizontalPadding * 2).coerceAtLeast(0.dp).toPx()
-                }
-                val chipHorizontalSpacePx = with(density) { chipHorizontalSpace.toPx() }
-                val chipExtraWidthPx = with(density) { 40.dp.toPx() }
-
-                val articleRowsByCid = remember(
-                    itemList,
-                    availableWidthPx,
-                    chipHorizontalSpacePx,
-                    chipExtraWidthPx,
-                    chipLabelStyle,
-                    textMeasurer,
-                ) {
-                    itemList.associate { navigationItem ->
-                        val rows = buildFlowRows(
-                            articles = navigationItem.articles,
-                            availableWidthPx = availableWidthPx,
-                            horizontalSpacePx = chipHorizontalSpacePx,
-                            measureChipWidthPx = { article ->
-                                measureChipWidthPx(
-                                    title = article.title,
-                                    textMeasurer = textMeasurer,
-                                    textStyle = chipLabelStyle,
-                                    chipExtraWidthPx = chipExtraWidthPx,
-                                    maxWidthPx = availableWidthPx,
-                                )
-                            }
-                        )
-                        navigationItem.cid to rows
-                    }
-                }
-                LazyColumn(
+                BoxWithConstraints(
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    itemList.forEach { navigationItem ->
-                        stickyHeader(
-                            key = "header_${navigationItem.cid}",
-                            contentType = "navigation_header",
-                        ) {
-                            NavigationHeader(
-                                title = navigationItem.name
+                    val density = LocalDensity.current
+                    val textMeasurer = rememberTextMeasurer()
+                    val chipLabelStyle = MaterialTheme.typography.labelLarge
+                    val sectionHorizontalPadding = 16.dp
+                    val chipHorizontalSpace = 8.dp
+                    val availableWidthPx = with(density) {
+                        (maxWidth - sectionHorizontalPadding * 2).coerceAtLeast(0.dp).toPx()
+                    }
+                    val chipHorizontalSpacePx = with(density) { chipHorizontalSpace.toPx() }
+                    val chipExtraWidthPx = with(density) { 40.dp.toPx() }
+
+                    val articleRowsByCid = remember(
+                        itemList,
+                        availableWidthPx,
+                        chipHorizontalSpacePx,
+                        chipExtraWidthPx,
+                        chipLabelStyle,
+                        textMeasurer,
+                    ) {
+                        itemList.associate { navigationItem ->
+                            val rows = buildFlowRows(
+                                articles = navigationItem.articles,
+                                availableWidthPx = availableWidthPx,
+                                horizontalSpacePx = chipHorizontalSpacePx,
+                                measureChipWidthPx = { article ->
+                                    measureChipWidthPx(
+                                        title = article.title,
+                                        textMeasurer = textMeasurer,
+                                        textStyle = chipLabelStyle,
+                                        chipExtraWidthPx = chipExtraWidthPx,
+                                        maxWidthPx = availableWidthPx,
+                                    )
+                                }
                             )
+                            navigationItem.cid to rows
                         }
-                        val rows = articleRowsByCid[navigationItem.cid].orEmpty()
-                        items(
-                            count = rows.size,
-                            key = { rowIndex -> "row_${navigationItem.cid}_$rowIndex" },
-                            // Reuse rows with the same number of chips, never a section header.
-                            contentType = { rowIndex -> rows[rowIndex].size },
-                        ) { rowIndex ->
-                            NavigationItemRow(
-                                articles = rows[rowIndex],
-                                isFirstRow = rowIndex == 0,
-                                isLastRow = rowIndex == rows.lastIndex,
-                                onArticleClick = onArticleClick
-                            )
+                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        itemList.forEach { navigationItem ->
+                            stickyHeader(
+                                key = "header_${navigationItem.cid}",
+                                contentType = "navigation_header",
+                            ) {
+                                NavigationHeader(
+                                    title = navigationItem.name
+                                )
+                            }
+                            val rows = articleRowsByCid[navigationItem.cid].orEmpty()
+                            items(
+                                count = rows.size,
+                                key = { rowIndex -> "row_${navigationItem.cid}_$rowIndex" },
+                                // Reuse rows with the same number of chips, never a section header.
+                                contentType = { rowIndex -> rows[rowIndex].size },
+                            ) { rowIndex ->
+                                NavigationItemRow(
+                                    articles = rows[rowIndex],
+                                    isFirstRow = rowIndex == 0,
+                                    isLastRow = rowIndex == rows.lastIndex,
+                                    onArticleClick = onArticleClick
+                                )
+                            }
                         }
                     }
                 }

@@ -1,13 +1,20 @@
 package com.wanandroid.compose
 
+import android.annotation.SuppressLint
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
@@ -75,6 +82,7 @@ val LocalAppLocale = staticCompositionLocalOf<AppLocale> {
 //    return navigator
 //}
 
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun WanAndroidApp(modifier: Modifier = Modifier, appViewModel: AppViewModel) {
 //    val language2 by appViewModel.language2.collectAsStateWithLifecycle()
@@ -93,7 +101,7 @@ fun WanAndroidApp(modifier: Modifier = Modifier, appViewModel: AppViewModel) {
 
     Scaffold(
         modifier = modifier.fillMaxSize()
-    ) { innerPadding ->
+    ) { _ ->
         val backStack = rememberNavBackStack(RouteNavKey.Main)
         val navigator = remember {
             Navigator(
@@ -111,7 +119,6 @@ fun WanAndroidApp(modifier: Modifier = Modifier, appViewModel: AppViewModel) {
             LocalAppLocale provides appLocale,
 //            LocalContext provides newContext,
         ) {
-            innerPadding.calculateBottomPadding()
             NavDisplay(
                 modifier = modifier,
 //                    .padding(bottom = innerPadding.calculateBottomPadding()),
