@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,10 +48,17 @@ internal fun OpenSourceContent(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        topBar = { CommonToolbar(title = stringResource(R.string.string_code), onBackClick = onBackClick) },
+        topBar = {
+            CommonToolbar(
+                title = stringResource(R.string.string_code),
+                onBackClick = onBackClick
+            )
+        },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
             contentPadding = PaddingValues(vertical = 12.dp),
         ) {
             item(key = "introduction") {
@@ -63,7 +71,8 @@ internal fun OpenSourceContent(
             }
             items(libraries, key = { it.id }, contentType = { "library" }) { library ->
                 Row(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .clickable(
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.string_oss_open, library.name),
@@ -74,16 +83,47 @@ internal fun OpenSourceContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(library.name, style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary)
-                        Text(stringResource(library.descriptionRes), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            library.name, style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            stringResource(library.descriptionRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp))
             }
         }
     }
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+fun OpenSourceContentPreview(modifier: Modifier = Modifier) {
+    OpenSourceContent(
+        modifier = modifier,
+        libraries = listOf(
+            OpenSourceLibrary(
+                id = "1",
+                name = "Compose",
+                descriptionRes = R.string.string_oss_compose,
+                githubUrl = "https://developer.android.com/jetpack/compose"
+            ),
+            OpenSourceLibrary(
+                id = "2",
+                name = "Accompanist",
+                descriptionRes = R.string.string_oss_accompanist,
+                githubUrl = ""
+            )
+        ),
+        onBackClick = {},
+        onOpenLibrary = {}
+    )
 }
