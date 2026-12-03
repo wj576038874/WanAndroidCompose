@@ -40,9 +40,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -148,7 +146,6 @@ fun HomeScreen(
             }
         ) {
             val listState = rememberLazyListState()
-            var page by remember { mutableIntStateOf(0) }
             LaunchedEffect(listState) {
                 snapshotFlow {
                     listState.layoutInfo
@@ -157,8 +154,7 @@ fun HomeScreen(
                     val lastVisible =
                         lastVisibleItem != null && lastVisibleItem.index >= layoutInfo.totalItemsCount - 1
                     if (lastVisible && !homeUiState.noMoreData) {
-                        page++
-                        viewModel.loadNexPage(pageNum = page)
+                        viewModel.loadNextPage()
                     }
                 }
             }

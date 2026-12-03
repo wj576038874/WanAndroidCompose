@@ -9,7 +9,9 @@ import com.wanandroid.compose.main.event.HomeEvent
 import com.wanandroid.compose.main.repository.impl.NetworkHomeRepository
 import com.wanandroid.compose.main.state.HomeUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -34,6 +36,9 @@ class HomeViewModel @Inject constructor(
     private val _homeChannel = Channel<HomeEvent>()
     val homeChannel = _homeChannel.receiveAsFlow()
 
+    private var nextPage = 1
+    private var nextPageJob: Job? = null
+
     init {
         viewModelScope.launch {
             UserManager.instance.userInfo.collect { userInfo ->
@@ -51,6 +56,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun getHomeData(pageNum: Int) {
+        nextPageJob?.cancel()
         viewModelScope.launch {
             _homeUiState.update {
                 it.copy(isLoading = true)
@@ -61,10 +67,12 @@ class HomeViewModel @Inject constructor(
             }
             networkHomeRepository.getArticleList(pageNum).apply {
                 onSuccess {
+                    nextPage = pageNum + 1
                     _homeUiState.update { state ->
                         state.copy(
                             bannerList = bannerList,
                             articleList = it.datas,
+                            nextPageError = null,
                             noMoreData = false,
                             isLoading = false
                         )
@@ -80,9 +88,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun loadNexPage(pageNum: Int) {
-        viewModelScope.launch {
-            networkHomeRepository.getArticleList(pageNum).apply {
+    fun loadNextPage() {
+        val state = homeUiState.value
+        if (state.isLoading || state.noMoreData || nextPageJob?.isActive == true) return
+        nextPageJob = viewModelScope.launch {
+            networkHomeRepository.getArticleList(nextPage).apply {
+                ensureActive()
                 onSuccess {
                     val newData = it.datas ?: emptyList()
                     if (newData.isEmpty()) {
@@ -92,10 +103,12 @@ class HomeViewModel @Inject constructor(
                             )
                         }
                     } else {
+                        nextPage++
                         val oldData = _homeUiState.value.articleList ?: emptyList()
                         _homeUiState.update { state ->
                             state.copy(
                                 articleList = oldData + newData,
+                                nextPageError = null,
                                 isLoading = false,
                                 noMoreData = false
                             )
