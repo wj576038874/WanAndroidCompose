@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -45,12 +47,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wanandroid.compose.R
 import com.wanandroid.compose.login.action.LoginAction
 import com.wanandroid.compose.login.event.LoginEvent
+import com.wanandroid.compose.login.state.LoginState
 import com.wanandroid.compose.utils.ObserveAsEvents
 
 /**
@@ -64,10 +68,9 @@ fun LoginScreen(
 ) {
     val viewModel = hiltViewModel<LoginViewModel>()
     val loginState by viewModel.loginState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val keyboardController = LocalSoftwareKeyboardController.current
-    val usernameFocus = remember { FocusRequester() }
-    val passwordFocus = remember { FocusRequester() }
+    val snackbarHostState = remember { SnackbarHostState() }
+
     ObserveAsEvents(
         flow = viewModel.loginEvent,
         onEvent = { event ->
@@ -85,6 +88,46 @@ fun LoginScreen(
             }
         })
 
+    LoginContent(
+        modifier = modifier,
+        loginState = loginState,
+        passwordField = viewModel.passwordField,
+        snackbarHostState = snackbarHostState,
+        onBackClick = onBackClick,
+        onKeyboardAction = {
+            keyboardController?.hide()
+            if (loginState.canLogin) {
+                viewModel.onAction(LoginAction.Login)
+            }
+        },
+        onLoginClick = {
+            keyboardController?.hide()
+            viewModel.onAction(LoginAction.Login)
+        },
+        onVisibleClick = {
+            viewModel.onAction(LoginAction.UpdateIsPasswordVisible(!loginState.isPasswordVisible))
+        },
+        onValueChange = {
+            viewModel.onAction(LoginAction.InputUserName(it))
+        }
+    )
+
+}
+
+@Composable
+fun LoginContent(
+    modifier: Modifier = Modifier,
+    onBackClick: () -> Unit,
+    loginState: LoginState,
+    snackbarHostState: SnackbarHostState,
+    onValueChange: (String) -> Unit,
+    passwordField: TextFieldState,
+    onLoginClick: () -> Unit,
+    onVisibleClick: () -> Unit,
+    onKeyboardAction: KeyboardActionHandler
+) {
+    val usernameFocus = remember { FocusRequester() }
+    val passwordFocus = remember { FocusRequester() }
     Scaffold(
         modifier = modifier.fillMaxSize(),
         snackbarHost = {
@@ -98,7 +141,6 @@ fun LoginScreen(
 //                }
 //            )
 //        }
-
         Column(
             modifier = modifier.fillMaxSize()
         ) {
@@ -137,9 +179,7 @@ fun LoginScreen(
             Spacer(Modifier.height(64.dp))
             TextField(
                 value = loginState.userName,
-                onValueChange = {
-                    viewModel.onAction(LoginAction.InputUserName(it))
-                },
+                onValueChange = onValueChange,
 //                isError = !loginState.isUserNameValid,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(
@@ -177,13 +217,8 @@ fun LoginScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
             SecureTextField(
-                state = viewModel.passwordField,
-                onKeyboardAction = {
-                    keyboardController?.hide()
-                    if (loginState.canLogin) {
-                        viewModel.onAction(LoginAction.Login)
-                    }
-                },
+                state = passwordField,
+                onKeyboardAction = onKeyboardAction,
                 label = {
                     Text(
                         text = stringResource(R.string.string_password),
@@ -202,9 +237,7 @@ fun LoginScreen(
                 },
                 trailingIcon = {
                     IconButton(
-                        onClick = {
-                            viewModel.onAction(LoginAction.UpdateIsPasswordVisible(!loginState.isPasswordVisible))
-                        }
+                        onClick = onVisibleClick
                     ) {
                         Icon(
                             imageVector = if (loginState.isPasswordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
@@ -235,10 +268,7 @@ fun LoginScreen(
             )
             Spacer(modifier = Modifier.height(32.dp))
             Button(
-                onClick = {
-                    keyboardController?.hide()
-                    viewModel.onAction(LoginAction.Login)
-                },
+                onClick = onLoginClick,
                 enabled = loginState.canLogin && !loginState.isLoading,
                 colors = ButtonDefaults.buttonColors(
                     disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
@@ -265,6 +295,32 @@ fun LoginScreen(
         }
     }
 }
+
+@Preview
+@Composable
+fun LoinPreview(modifier: Modifier = Modifier) {
+    LoginContent(
+        modifier = modifier,
+        onBackClick = {},
+        loginState = LoginState(
+            userName = "test",
+            isPasswordVisible = false,
+            isLoading = false,
+            canLogin = true
+        ),
+        passwordField = TextFieldState(),
+        snackbarHostState = remember { SnackbarHostState() },
+        onKeyboardAction = {
+        },
+        onLoginClick = {
+        },
+        onVisibleClick = {
+        },
+        onValueChange = {
+        }
+    )
+}
+
 
 //@Composable
 //fun Sector(
