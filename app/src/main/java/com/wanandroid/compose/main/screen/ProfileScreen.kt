@@ -78,6 +78,7 @@ fun ProfileScreen(
         ) {
             item {
                 Header(
+                    modifier = Modifier.fillMaxWidth(),
                     innerPadding = innerPadding,
                     toLogin = { onAction(ProfileAction.Login) },
                     userInfo = userInfo,
@@ -175,12 +176,12 @@ fun Header(
                 .fillMaxWidth()
                 .padding(top = innerPadding.calculateTopPadding())
         ) {
-            Spacer(modifier = modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(1f))
             IconButton(
                 onClick = toMessage
             ) {
                 Icon(
-                    modifier = modifier,
+                    modifier = Modifier,
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
@@ -189,14 +190,14 @@ fun Header(
         }
 
         Image(
-            modifier = modifier
+            modifier = Modifier
                 .size(100.dp)
                 .clip(CircleShape)
                 .background(color = MaterialTheme.colorScheme.tertiary),
             painter = painterResource(id = R.drawable.ic_launcher_foreground),
             contentDescription = null,
         )
-        Spacer(modifier = modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         if (userInfo != null) {
             Text(
@@ -222,4 +223,24 @@ fun Header(
         }
     }
 
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HeaderPreview(modifier: Modifier = Modifier) {
+    Header(
+        modifier = modifier,
+        toLogin = { },
+        userInfo = UserInfo(
+            username = "John Doe",
+            email = "john.doe@example.com",
+            id = 1,
+            password = "",
+            icon = "",
+            type = 1,
+            collectIds = setOf(),
+            coinCount = 1
+        ),
+        toMessage = { }
+    )
 }

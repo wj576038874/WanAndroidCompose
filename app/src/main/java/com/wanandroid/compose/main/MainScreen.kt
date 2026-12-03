@@ -46,7 +46,7 @@ fun MainScreen(
     val tabNavigator = remember(nestedBackStack) { MainTabNavigator(nestedBackStack) }
     Scaffold(
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.only(
-            WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+            WindowInsetsSides.Bottom
         ), modifier = modifier.fillMaxSize(), bottomBar = {
             BottomNavBar(
                 selected = nestedBackStack.last(),
