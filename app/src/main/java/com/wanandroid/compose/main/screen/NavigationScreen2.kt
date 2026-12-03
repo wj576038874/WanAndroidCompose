@@ -32,6 +32,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -298,4 +299,61 @@ private fun buildFlowRows(
         rows += currentRow
     }
     return rows
+}
+
+@Preview(showBackground = true)
+@Composable
+fun NavigationHeaderPreview(modifier: Modifier = Modifier) {
+    NavigationHeader(
+        modifier = modifier.fillMaxWidth(),
+        title = "title"
+    )
+}
+
+
+@Preview(showBackground = true)
+@Composable
+fun NavigationItemRowPreview(modifier: Modifier = Modifier) {
+    NavigationItemRow(
+        modifier = modifier,
+        articles = listOf(
+            ArticleItem(
+                id = 1,
+                title = "Sample Article",
+                link = "https://example.com",
+                niceDate = "2023-01-01",
+                author = "John Doe",
+                shareUser = "Jane Smith",
+                shareDate = System.currentTimeMillis(),
+                desc = "This is a sample article description.",
+                originId = 1,
+                niceShareDate = "2023-01-01",
+                superChapterName = "Sample Super Chapter",
+                chapterName = "Sample Chapter",
+                collect = false,
+                envelopePic = "https://example.com/envelope.jpg"
+            ),
+            ArticleItem(
+                id = 1,
+                title = "Sample Article",
+                link = "https://example.com",
+                niceDate = "2023-01-01",
+                author = "John Doe",
+                shareUser = "Jane Smith",
+                shareDate = System.currentTimeMillis(),
+                desc = "This is a sample article description.",
+                originId = 1,
+                niceShareDate = "2023-01-01",
+                superChapterName = "Sample Super Chapter",
+                chapterName = "Sample Chapter",
+                collect = false,
+                envelopePic = "https://example.com/envelope.jpg"
+            ),
+        ),
+        isFirstRow = true,
+        isLastRow = false,
+        onArticleClick = {
+
+        }
+    )
 }
